@@ -1,0 +1,67 @@
+:root {
+  --bg-dark: #080b0f;
+  --panel-bg: rgba(11, 16, 23, 0.88);
+  --border: rgba(140, 166, 194, 0.24);
+  --ember: #ff6b2b;
+  --ember-gold: #ffbe55;
+  --frost: #7cc4e8;
+  --danger: #ff3b30;
+  --text: #edf3f9;
+  --dim: #92a4b8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+body {
+  background: var(--bg-dark);
+  color: var(--text);
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #ff7b33, #d93f14);
+  color: #fff;
+  border: 1px solid rgba(255, 200, 120, 0.45);
+  border-radius: 8px;
+  padding: 10px 22px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(230, 75, 24, 0.42);
+  transition: all 0.16s ease;
+}
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+}
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  background: rgba(28, 37, 50, 0.9);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.btn-ghost:hover:not(:disabled) {
+  border-color: rgba(255, 180, 90, 0.6);
+  background: rgba(40, 52, 70, 0.95);
+}
+.btn-ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
