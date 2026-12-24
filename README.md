@@ -50,10 +50,10 @@ flowchart LR
 ## 核心工程亮点
 
 1. **服务端权威确定性状态机**：`CombatEngine` 与 `SeededRng`（Mulberry32）完全脱离框架封装，所有出牌、伤害结算与奖励生成均在服务端执行；客户端仅传意图参数（不接收 `hp`/`damage`/`cardId`），带 `actionSeq` 校验防并发乱序，并记录 `run_action_logs` 支持刷新断点续玩与同种子复现。
-2. **事务一致性、乐观锁与定时清扫**：车库开包与模块升级采用 `@Transactional` + `PlayerAccount(@Version)` 乐观锁 + `X-Idempotency-Key`（生产用 Redis `SET NX EX`，本地用 JPA 表 + `@Scheduled` 24 小时自动清扫）。
-3. **严格参数校验与配置驱动**：所有写接口使用 Java Record DTO + `@Valid` 校验；12 张卡牌、3 个模块、3 场战斗配置全部由 `game-config.json` 下发；`/api/stats/overview` 提供全量 SQL 聚合统计与近 12 局明细。
+2. **事务一致性、乐观锁与防回滚脏缓存**：车库开包与模块升级采用 `@Transactional` + `PlayerAccount(@Version)` 乐观锁 + `X-Idempotency-Key`（生产用 Redis `SET NX EX`，本地用 JPA 表 + `@Scheduled` 24 小时自动清扫）；对局状态双写采用 `TransactionSynchronizationManager` 的 `afterCommit` 回调，确保仅在数据库事务真正提交后才更新/淘汰 `ActiveRunCache`，彻底杜绝事务回滚污染缓存。
+3. **严格参数校验与跨语言规则防漂移契约**：所有写接口使用 Java Record DTO + `@Valid` 校验；12 张卡牌、3 个模块、3 场战斗配置全部由 `game-config.json` 下发；抽离 20 组边界黄金用例 `shared-contracts/golden-combat-cases.json`，同时被后端 JUnit 5（`CombatContractParityTest`）与前端 Node/TS（`npm run test:parity`）断言校验，根治前后端预演公式漂移风险；`/api/stats/overview` 提供全量 SQL 聚合统计与近 12 局明细。
 4. **前端悬停沙盒预演与动态视觉**：`preview.ts` 在悬停手牌时零延迟本地推演新热量与全手牌联动伤害；Canvas 实现 2.5D 分层视差、单位呼吸、蒸汽/飘雪粒子与光束受击特效。
-5. **自动化测试覆盖（13 项测试全绿）**：包含 8 项战斗引擎边界单元测试 + 5 项 MockMvc 全栈与 **5 线程并发抢扣物资集成测试**。
+5. **自动化测试覆盖（后端 15 项 + 前端跨语言契约测试全绿）**：包含 8 项战斗引擎边界单测 + 20 组前后端黄金契约对照校验 + 6 项 MockMvc 全栈与 **5 线程并发抢扣物资 / 事务回滚不污染缓存集成测试**。
 
 ---
 

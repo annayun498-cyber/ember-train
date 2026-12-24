@@ -1,0 +1,206 @@
+{
+  "schemaVersion": "1.0.0",
+  "description": "Cross-language golden contract cases shared by Java CombatEngine (JUnit 5) and TypeScript preview.ts (Node test) to prevent damage/combo/boiler rule drift.",
+  "cases": [
+    {
+      "name": "shovel_coal_normal_unboostable",
+      "cardId": "shovel_coal",
+      "upgraded": false,
+      "heat": 50,
+      "block": 0,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": false,
+      "expected": { "total": 4, "boosted": false, "combo": false, "exposed": false, "boilerDamage": 0 }
+    },
+    {
+      "name": "shovel_coal_upgraded_exposed_at_90_not_boostable",
+      "cardId": "shovel_coal",
+      "upgraded": true,
+      "heat": 90,
+      "block": 0,
+      "lastCardRaisedHeat": true,
+      "enemyExposed": true,
+      "expected": { "total": 8, "boosted": false, "combo": false, "exposed": true, "boilerDamage": 6 }
+    },
+    {
+      "name": "regulator_zero_damage_card_ignores_exposed",
+      "cardId": "regulator",
+      "upgraded": false,
+      "heat": 70,
+      "block": 10,
+      "lastCardRaisedHeat": true,
+      "enemyExposed": true,
+      "expected": { "total": 0, "boosted": false, "combo": false, "exposed": false, "boilerDamage": 3 }
+    },
+    {
+      "name": "steam_cannon_heat_59_below_boost_threshold",
+      "cardId": "steam_cannon",
+      "upgraded": false,
+      "heat": 59,
+      "block": 0,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": false,
+      "expected": { "total": 11, "boosted": false, "combo": false, "exposed": false, "boilerDamage": 0 }
+    },
+    {
+      "name": "steam_cannon_heat_59_combo_only",
+      "cardId": "steam_cannon",
+      "upgraded": false,
+      "heat": 59,
+      "block": 0,
+      "lastCardRaisedHeat": true,
+      "enemyExposed": false,
+      "expected": { "total": 14, "boosted": false, "combo": true, "exposed": false, "boilerDamage": 0 }
+    },
+    {
+      "name": "steam_cannon_heat_60_boost_half_up_rounding",
+      "cardId": "steam_cannon",
+      "upgraded": false,
+      "heat": 60,
+      "block": 0,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": false,
+      "expected": { "total": 17, "boosted": true, "combo": false, "exposed": false, "boilerDamage": 0 }
+    },
+    {
+      "name": "steam_cannon_heat_60_boost_and_combo",
+      "cardId": "steam_cannon",
+      "upgraded": false,
+      "heat": 60,
+      "block": 0,
+      "lastCardRaisedHeat": true,
+      "enemyExposed": false,
+      "expected": { "total": 20, "boosted": true, "combo": true, "exposed": false, "boilerDamage": 0 }
+    },
+    {
+      "name": "steam_cannon_upgraded_boost_combo_exposed",
+      "cardId": "steam_cannon",
+      "upgraded": true,
+      "heat": 60,
+      "block": 0,
+      "lastCardRaisedHeat": true,
+      "enemyExposed": true,
+      "expected": { "total": 29, "boosted": true, "combo": true, "exposed": true, "boilerDamage": 0 }
+    },
+    {
+      "name": "piston_ram_block_5_no_combo",
+      "cardId": "piston_ram",
+      "upgraded": false,
+      "heat": 50,
+      "block": 5,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": false,
+      "expected": { "total": 7, "boosted": false, "combo": false, "exposed": false, "boilerDamage": 0 }
+    },
+    {
+      "name": "piston_ram_block_6_triggers_combo",
+      "cardId": "piston_ram",
+      "upgraded": false,
+      "heat": 50,
+      "block": 6,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": false,
+      "expected": { "total": 10, "boosted": false, "combo": true, "exposed": false, "boilerDamage": 0 }
+    },
+    {
+      "name": "piston_ram_heat_69_boost_and_combo_no_boiler_dmg",
+      "cardId": "piston_ram",
+      "upgraded": false,
+      "heat": 69,
+      "block": 6,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": false,
+      "expected": { "total": 14, "boosted": true, "combo": true, "exposed": false, "boilerDamage": 0 }
+    },
+    {
+      "name": "piston_ram_heat_70_upgraded_all_bonuses",
+      "cardId": "piston_ram",
+      "upgraded": true,
+      "heat": 70,
+      "block": 6,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": true,
+      "expected": { "total": 21, "boosted": true, "combo": true, "exposed": true, "boilerDamage": 3 }
+    },
+    {
+      "name": "armor_piercer_heat_59_base",
+      "cardId": "armor_piercer",
+      "upgraded": false,
+      "heat": 59,
+      "block": 0,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": false,
+      "expected": { "total": 9, "boosted": false, "combo": false, "exposed": false, "boilerDamage": 0 }
+    },
+    {
+      "name": "armor_piercer_heat_60_boosted_rounding",
+      "cardId": "armor_piercer",
+      "upgraded": false,
+      "heat": 60,
+      "block": 0,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": false,
+      "expected": { "total": 14, "boosted": true, "combo": false, "exposed": false, "boilerDamage": 0 }
+    },
+    {
+      "name": "armor_piercer_heat_70_upgraded_exposed",
+      "cardId": "armor_piercer",
+      "upgraded": true,
+      "heat": 70,
+      "block": 0,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": true,
+      "expected": { "total": 21, "boosted": true, "combo": false, "exposed": true, "boilerDamage": 3 }
+    },
+    {
+      "name": "overpressure_jet_heat_89_boost_only",
+      "cardId": "overpressure_jet",
+      "upgraded": false,
+      "heat": 89,
+      "block": 0,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": false,
+      "expected": { "total": 23, "boosted": true, "combo": false, "exposed": false, "boilerDamage": 3 }
+    },
+    {
+      "name": "overpressure_jet_heat_90_boost_and_combo",
+      "cardId": "overpressure_jet",
+      "upgraded": false,
+      "heat": 90,
+      "block": 0,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": false,
+      "expected": { "total": 30, "boosted": true, "combo": true, "exposed": false, "boilerDamage": 6 }
+    },
+    {
+      "name": "overpressure_jet_heat_90_exposed_half_up_rounding",
+      "cardId": "overpressure_jet",
+      "upgraded": false,
+      "heat": 90,
+      "block": 0,
+      "lastCardRaisedHeat": false,
+      "enemyExposed": true,
+      "expected": { "total": 38, "boosted": true, "combo": true, "exposed": true, "boilerDamage": 6 }
+    },
+    {
+      "name": "overpressure_jet_heat_100_upgraded_exposed",
+      "cardId": "overpressure_jet",
+      "upgraded": true,
+      "heat": 100,
+      "block": 0,
+      "lastCardRaisedHeat": true,
+      "enemyExposed": true,
+      "expected": { "total": 41, "boosted": true, "combo": true, "exposed": true, "boilerDamage": 6 }
+    },
+    {
+      "name": "condenser_loop_defense_card_zero_damage",
+      "cardId": "condenser_loop",
+      "upgraded": false,
+      "heat": 100,
+      "block": 14,
+      "lastCardRaisedHeat": true,
+      "enemyExposed": true,
+      "expected": { "total": 0, "boosted": false, "combo": false, "exposed": false, "boilerDamage": 6 }
+    }
+  ]
+}

@@ -1,7 +1,12 @@
 package com.embertrain.integration;
 
+import com.embertrain.dto.ApiDtos.ActionRequest;
 import com.embertrain.entity.IdempotencyRecord;
+import com.embertrain.entity.PlayerAccount;
 import com.embertrain.repository.IdempotencyRecordRepository;
+import com.embertrain.repository.PlayerAccountRepository;
+import com.embertrain.service.RunService;
+import com.embertrain.service.cache.ActiveRunCache;
 import com.embertrain.service.cache.IdempotencyCleanupTask;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -55,6 +61,18 @@ class GameApiIntegrationTest {
 
     @Autowired
     private IdempotencyCleanupTask cleanupTask;
+
+    @Autowired
+    private PlayerAccountRepository playerRepo;
+
+    @Autowired
+    private RunService runService;
+
+    @Autowired
+    private ActiveRunCache activeRunCache;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     private JsonNode createGuest(String name) throws Exception {
         MvcResult res = mockMvc.perform(post("/api/auth/guest")
@@ -232,5 +250,43 @@ class GameApiIntegrationTest {
 
         assertFalse(idemRepo.existsById(oldRec.getIdempotencyKey()));
         assertTrue(idemRepo.existsById(freshRec.getIdempotencyKey()));
+    }
+
+    @Test
+    void testTransactionRollbackDoesNotPolluteActiveRunCache() throws Exception {
+        JsonNode guest = createGuest("RollbackCacheTester");
+        String token = guest.get("token").asText();
+        String playerId = guest.get("playerId").asText();
+
+        MvcResult startRes = mockMvc.perform(post("/api/runs")
+                        .header("X-Player-Token", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"seed\": 654321}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.actionSeq").value(0))
+                .andExpect(jsonPath("$.state.battle.turn").value(1))
+                .andReturn();
+        String runId = objectMapper.readTree(startRes.getResponse().getContentAsString()).get("runId").asText();
+
+        // Confirm committed run is cached at turn 1
+        String cachedBefore = activeRunCache.get(runId).orElseThrow();
+        assertEquals(1, objectMapper.readTree(cachedBefore).get("battle").get("turn").asInt());
+
+        // Execute END_TURN inside a transaction that rolls back -> afterCommit must NOT overwrite cache
+        PlayerAccount acc = playerRepo.findById(playerId).orElseThrow();
+        transactionTemplate.executeWithoutResult(status -> {
+            runService.applyAction(acc, runId, new ActionRequest("END_TURN", 0, null, null, null, null));
+            status.setRollbackOnly();
+        });
+
+        // Cache must still hold turn 1 (unpolluted by rolled-back turn 2 state)
+        String cachedAfter = activeRunCache.get(runId).orElseThrow();
+        assertEquals(1, objectMapper.readTree(cachedAfter).get("battle").get("turn").asInt());
+
+        // GET /api/runs/{runId} must also return pre-rollback state (actionSeq=0, turn=1)
+        mockMvc.perform(get("/api/runs/" + runId).header("X-Player-Token", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.actionSeq").value(0))
+                .andExpect(jsonPath("$.state.battle.turn").value(1));
     }
 }

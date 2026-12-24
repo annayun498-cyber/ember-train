@@ -19,6 +19,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -64,6 +66,7 @@ public class RunService {
                     old.setStatus("ABANDONED");
                     old.setFinishedAt(Instant.now());
                     runRepo.save(old);
+                    syncCacheAfterCommit(old.getId(), null, false);
                 });
 
         try {
@@ -84,7 +87,7 @@ public class RunService {
             String stateJson = objectMapper.writeValueAsString(state);
             run.setStateJson(stateJson);
             runRepo.save(run);
-            runCache.put(run.getId(), stateJson);
+            syncCacheAfterCommit(run.getId(), stateJson, true);
 
             return buildRunResponse(run, state, List.of());
         } catch (Exception e) {
@@ -172,14 +175,26 @@ public class RunService {
             String updatedJson = objectMapper.writeValueAsString(state);
             run.setStateJson(updatedJson);
             runRepo.save(run);
-            if ("ACTIVE".equals(run.getStatus())) {
-                runCache.put(run.getId(), updatedJson);
-            } else {
-                runCache.evict(run.getId());
-            }
+            syncCacheAfterCommit(run.getId(), updatedJson, "ACTIVE".equals(run.getStatus()));
             return buildRunResponse(run, state, events);
         } catch (Exception e) {
             throw new RuntimeException("Failed to persist action", e);
+        }
+    }
+
+    private void syncCacheAfterCommit(String runId, String stateJson, boolean active) {
+        Runnable cacheOp = active
+                ? () -> runCache.put(runId, stateJson)
+                : () -> runCache.evict(runId);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    cacheOp.run();
+                }
+            });
+        } else {
+            cacheOp.run();
         }
     }
 
