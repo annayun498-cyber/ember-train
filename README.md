@@ -1,87 +1,94 @@
-# 《余烬列车》Ember Train v2 — Vue 3 + TypeScript + Spring Boot 全栈卡牌策略应用
+# 余烬列车 · Ember Train
 
-> 面向前后端软件工程岗位的全栈作品集项目：服务端权威确定性状态机 + `@Valid` DTO 校验 + `@Version` 乐观锁与 Redis `SET NX EX` 幂等防重 + 定时过期清扫 + 纯函数悬停沙盒预演 + 2.5D Canvas 粒子动态渲染。
+卡牌策略游戏。你驾驶一列蒸汽机车穿过三场战斗。锅炉升到 **60%**，武器进入增压区。回合结束时若热量达到 **70%**，列车会受到无视格挡的损伤。每回合起手有 3 点能量，出牌顺序会改变战局。
 
----
+**[在线全栈版](https://ember-train.onrender.com/)**　·　**[浏览器快速试玩](https://annayun498-cyber.github.io/ember-train/)**　·　**[看 28 秒实机演示](https://annayun498-cyber.github.io/ember-train/watch.html)**　·　[下载 MP4](https://github.com/annayun498-cyber/ember-train/raw/main/docs/media/ember-train.mp4)
 
-## 系统架构
+[![全栈版实机画面。悬停在稳压器上，蒸汽炮的预计伤害从 11 变为 20。点击播放演示。](docs/media/preview.jpg)](https://annayun498-cyber.github.io/ember-train/watch.html)
+
+| 入口 | 适合体验 | 进度 |
+| --- | --- | --- |
+| [全栈版 · Render](https://ember-train.onrender.com/) | Vue 3 + Spring Boot，游客开局、服务端结算、刷新续玩 | 同一浏览器可继续未完成的对局。演示服务使用临时 H2 文件库，实例重启或重新部署可能清空进度。 |
+| [浏览器版 · GitHub Pages](https://annayun498-cyber.github.io/ember-train/) | 独立运行的早期原型，无需等待后端启动。初始配置和全栈版有差别。 | 战绩保存在当前浏览器，不请求后端，也不与全栈版同步。 |
+
+> 建议用电脑体验。全栈版空闲后首次打开可能需要等一分钟左右。若遇到连接提示，可以点重试，或先打开浏览器版。
+
+## 复现录像里的第一回合
+
+1. 打开全栈版，以新游客进入车库。保持默认牌组、不装备模块，输入种子 `314159`，点击「点火发车」。
+2. 鼠标停在「稳压器」上。热量预览从 50% 升到 60%，「蒸汽炮」从 11 伤变成 20 伤。移开鼠标，预览撤销。
+3. 先打出「稳压器」，获得 4 点格挡。再打出「蒸汽炮」。增压使 11 点基础伤害乘以 1.5，四舍五入得到 17 点。上一张牌升温，连携再加 3 点。
+4. 刷新页面，选择「继续上次残局」。检查敌方耐久是否为 **6 / 26**，手牌是否还剩 **3 张**。
+
+<details>
+<summary>查看主菜单、车库和战斗截图</summary>
+
+| 主菜单 | 车库与发车配置 |
+| --- | --- |
+| ![主菜单](docs/media/title.jpg) | ![初始牌组、模块与种子设置](docs/media/garage.jpg) |
+
+![战斗界面与手牌](docs/media/battle.jpg)
+
+</details>
+
+## 从一张牌读懂代码
+
+`Vue 3` · `TypeScript` · `Pinia` · `Canvas` · `Java 21` · `Spring Boot 3.4` · `JPA`
+
+| 操作 | 设计和源码 |
+| --- | --- |
+| 悬停预演 | [preview.ts](frontend/src/engine/preview.ts) 在浏览器中计算热量、格挡和其他手牌的伤害。预演只读当前状态，不发网络请求。 |
+| 确认出牌 | [gameStore.ts](frontend/src/stores/gameStore.ts) 提交操作和预期序号。[RunService](backend/src/main/java/com/embertrain/service/RunService.java) 拒绝过期序号，[CombatEngine](backend/src/main/java/com/embertrain/domain/CombatEngine.java) 根据当前对局和种子计算结果。 |
+| 刷新续玩 | 后端保存对局快照和操作日志。对局写入在事务提交后才更新或清除缓存，回滚时不会把失败的操作带进下一次读取。 |
+| 开包与升级 | [GarageService](backend/src/main/java/com/embertrain/service/GarageService.java) 用幂等键处理同一请求的重试，用乐观锁防止并发操作重复扣费。 |
 
 ```mermaid
 flowchart LR
-    subgraph FE["Frontend (Vue 3 + TS + Pinia + Canvas)"]
-        UI["Title / Garage / Battle / Stats UI"]
-        DRY["preview.ts\n纯函数本地 Dry-Run 悬停预演"]
-        FX["Canvas 2.5D 视差 / 粒子 / 光束"]
-        UI --> DRY
-        UI --> FX
-    end
-
-    subgraph BE["Backend (Spring Boot 3.4 + Java 21)"]
-        API["GameController\n(@Valid DTO + 统一异常处理)"]
-        AUTH["PlayerAuthService\n(X-Player-Token 鉴权)"]
-        GARAGE["GarageService\n(@Transactional + @Version + 幂等)"]
-        RUN["RunService\n(actionSeq 防乱序 + 断点续玩)"]
-        ENG["CombatEngine + SeededRng\n(确定性状态机 / Mulberry32)"]
-        STATS["StatsService\n(全量聚合 + 近 12 局明细)"]
-        CLEAN["IdempotencyCleanupTask\n(@Scheduled 24h 过期清扫)"]
-        API --> AUTH
-        API --> GARAGE
-        API --> RUN
-        API --> STATS
-        RUN --> ENG
-    end
-
-    subgraph DATA["Storage & Cache"]
-        DB[("MySQL 8 / H2\nplayer_accounts · game_runs\nrun_action_logs · run_telemetry\nidempotency_records")]
-        REDIS[("Redis 7\nSET NX EX 幂等锁\nActiveRunCache (TTL 30m)")]
-    end
-
-    UI -- "HTTP /api/** (Nginx / Vite Proxy)" --> API
-    GARAGE --> DB
-    GARAGE --> REDIS
-    RUN --> DB
-    RUN --> REDIS
-    STATS --> DB
-    CLEAN --> DB
+    A["Vue 3 / Pinia"] -->|悬停| B["本地预演"]
+    A -->|提交操作| C["Spring Boot API"]
+    C --> D["RunService"]
+    C --> E["GarageService"]
+    D --> F["CombatEngine"]
+    D --> G[("H2 或 MySQL")]
+    E --> G
+    D -->|事务提交后| H["活跃对局缓存"]
+    E --> I["幂等记录"]
 ```
 
----
+## 验证规则与并发行为
 
-## 核心工程亮点
+- **两端算得一样吗？** [20 组共享用例](shared-contracts/golden-combat-cases.json) 由 [Node 测试](frontend/scripts/test-combat-parity.mjs) 和 [JUnit 测试](backend/src/test/java/com/embertrain/domain/CombatContractParityTest.java) 分别读取，校验总伤害、增压、连携、暴露和锅炉损伤。
+- **并发扣费会怎样？** [接口集成测试](backend/src/test/java/com/embertrain/integration/GameApiIntegrationTest.java) 让 5 个线程同时花费仅够一次解锁的物资，断言 1 个成功、4 个返回 HTTP 409。另有用例验证重复开包、事务回滚、续玩和输入校验。
 
-1. **服务端权威确定性状态机**：`CombatEngine` 与 `SeededRng`（Mulberry32）完全脱离框架封装，所有出牌、伤害结算与奖励生成均在服务端执行；客户端仅传意图参数（不接收 `hp`/`damage`/`cardId`），带 `actionSeq` 校验防并发乱序，并记录 `run_action_logs` 支持刷新断点续玩与同种子复现。
-2. **事务一致性、乐观锁与防回滚脏缓存**：车库开包与模块升级采用 `@Transactional` + `PlayerAccount(@Version)` 乐观锁 + `X-Idempotency-Key`（生产用 Redis `SET NX EX`，本地用 JPA 表 + `@Scheduled` 24 小时自动清扫）；对局状态双写采用 `TransactionSynchronizationManager` 的 `afterCommit` 回调，确保仅在数据库事务真正提交后才更新/淘汰 `ActiveRunCache`，彻底杜绝事务回滚污染缓存。
-3. **严格参数校验与跨语言规则防漂移契约**：所有写接口使用 Java Record DTO + `@Valid` 校验；12 张卡牌、3 个模块、3 场战斗配置全部由 `game-config.json` 下发；抽离 20 组边界黄金用例 `shared-contracts/golden-combat-cases.json`，同时被后端 JUnit 5（`CombatContractParityTest`）与前端 Node/TS（`npm run test:parity`）断言校验，根治前后端预演公式漂移风险；`/api/stats/overview` 提供全量 SQL 聚合统计与近 12 局明细。
-4. **前端悬停沙盒预演与动态视觉**：`preview.ts` 在悬停手牌时零延迟本地推演新热量与全手牌联动伤害；Canvas 实现 2.5D 分层视差、单位呼吸、蒸汽/飘雪粒子与光束受击特效。
-5. **自动化测试覆盖（后端 15 项 + 前端跨语言契约测试全绿）**：包含 8 项战斗引擎边界单测 + 20 组前后端黄金契约对照校验 + 6 项 MockMvc 全栈与 **5 线程并发抢扣物资 / 事务回滚不污染缓存集成测试**。
+后端共 15 项测试，包含 8 项战斗单测、1 项遍历共享用例的契约测试和 6 项接口集成测试。
 
----
+## 本地运行
 
-## 快速启动
+准备 JDK 21 和 Node.js 24。在仓库根目录分别打开两个终端。开发环境默认使用 H2，无需单独配置 MySQL 或 Redis。
 
-### 方式一：Docker Compose 一键启动（MySQL 8 + Redis 7 + Spring Boot + Nginx）
-```bash
-docker compose up -d --build
-```
-启动后访问 http://localhost 即可体验完整生产架构。
+**终端一 · 后端**（Windows PowerShell）
 
-### 方式二：本地开发与测试（无需预先安装 Maven，自带 `mvnw`）
-```bash
-# 1. 运行全部单元测试 + MockMvc 并发集成测试（Windows）
+```powershell
 cd backend
 .\mvnw.cmd test
-
-# 2. 启动后端（端口 8080，默认 H2 文件库零配置启动）
 .\mvnw.cmd spring-boot:run
+```
 
-# 3. 启动前端（端口 5173，已代理 /api 至 8080）
+macOS 和 Linux 把 `.\mvnw.cmd` 换成 `sh ./mvnw`。后端就绪后可以打开 [游戏配置](http://localhost:8080/api/config)。
+
+**终端二 · 前端**
+
+```sh
 cd frontend
-npm install
+npm ci
+npm run test:parity
+npm run build
 npm run dev
 ```
-> Linux / macOS 将 `.\mvnw.cmd` 替换为 `./mvnw`。
 
----
+打开 [本地游戏](http://localhost:5173/)。Vite 会把 `/api` 请求代理到 8080 端口。
+
+**Docker Compose** 可在仓库根目录运行 `docker compose up -d --build`，通过 [Nginx 入口](http://localhost/) 访问。此配置使用 MySQL 8 和 Redis 7，具体端口见 [docker-compose.yml](docker-compose.yml)。
 
 ## 核心 REST API 一览
 
