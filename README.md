@@ -2,7 +2,7 @@
 
 卡牌策略游戏。你驾驶一列蒸汽机车穿过三场战斗。锅炉升到 **60%**，武器进入增压区。回合结束时若热量达到 **70%**，列车会受到无视格挡的损伤。每回合起手有 3 点能量，出牌顺序会改变战局。
 
-**[在线全栈版](https://ember-train.onrender.com/)**　·　**[浏览器快速试玩](https://annayun498-cyber.github.io/ember-train/)**　·　**[看 28 秒实机演示](https://annayun498-cyber.github.io/ember-train/watch.html)**　·　[下载 MP4](https://github.com/annayun498-cyber/ember-train/raw/main/docs/media/ember-train.mp4)
+**[浏览器快速试玩](https://annayun498-cyber.github.io/ember-train/)**　·　**[在线全栈版](https://ember-train.onrender.com/)**　·　**[看 28 秒实机演示](https://annayun498-cyber.github.io/ember-train/watch.html)**　·　[查看截图](https://annayun498-cyber.github.io/ember-train/watch.html#gallery)　·　[下载 MP4](https://github.com/annayun498-cyber/ember-train/raw/main/docs/media/ember-train.mp4)
 
 [![全栈版实机画面。悬停在稳压器上，蒸汽炮的预计伤害从 11 变为 20。点击播放演示。](docs/media/preview.jpg)](https://annayun498-cyber.github.io/ember-train/watch.html)
 
@@ -11,7 +11,7 @@
 | [全栈版 · Render](https://ember-train.onrender.com/) | Vue 3 + Spring Boot，游客开局、服务端结算、刷新续玩 | 同一浏览器可继续未完成的对局。演示服务使用临时 H2 文件库，实例重启或重新部署可能清空进度。 |
 | [浏览器版 · GitHub Pages](https://annayun498-cyber.github.io/ember-train/) | 独立运行的早期原型，无需等待后端启动。初始配置和全栈版有差别。 | 战绩保存在当前浏览器，不请求后端，也不与全栈版同步。 |
 
-> 建议用电脑体验。全栈版空闲后首次打开可能需要等一分钟左右。若遇到连接提示，可以点重试，或先打开浏览器版。
+> 建议用电脑体验。全栈版空闲后首次打开可能显示 Render 的加载页，通常会自动进入游戏。建议预留 1 到 2 分钟。想直接出牌，可以先玩浏览器版。
 
 ## 复现录像里的第一回合
 
