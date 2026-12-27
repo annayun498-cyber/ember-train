@@ -19,8 +19,23 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   if (token) {
     headers['X-Player-Token'] = token;
   }
-  const res = await fetch(url, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 18000);
+  let res: Response;
+  let data;
+  try {
+    res = await fetch(url, { ...options, headers, signal: controller.signal });
+    if (!res.headers.get('content-type')?.includes('application/json')) {
+      throw new Error('服务暂时无法响应，请稍后重试。');
+    }
+    data = await res.json();
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('连接超时，服务可能正在启动，请稍后重试。');
+    if (error instanceof TypeError) throw new Error('连接失败，请检查网络后重试。');
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
   if (!res.ok) {
     throw new Error(data.error || `HTTP ${res.status}`);
   }

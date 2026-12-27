@@ -27,12 +27,17 @@ export const useGameStore = defineStore('game', () => {
   });
 
   async function bootstrap() {
+    if (busy.value) return;
+    busy.value = true;
+    errorMsg.value = null;
     try {
       config.value = await api.getConfig();
       if (getStoredToken()) {
         try {
           garage.value = await api.getGarage();
-        } catch {
+        } catch (error) {
+          // Only replace a guest the server explicitly rejects. Keep the token on network errors.
+          if (!(error instanceof Error) || error.message !== 'Invalid player token') throw error;
           const guest = await api.createGuest();
           if (guest.token) setStoredToken(guest.token);
           garage.value = guest;
@@ -43,7 +48,9 @@ export const useGameStore = defineStore('game', () => {
         garage.value = guest;
       }
     } catch (e: any) {
-      errorMsg.value = e.message || '无法连接 Spring Boot 后端服务（请确认 8080 端口已启动）';
+      errorMsg.value = e.message || '暂时无法连接服务器，请稍后重试。';
+    } finally {
+      busy.value = false;
     }
   }
 

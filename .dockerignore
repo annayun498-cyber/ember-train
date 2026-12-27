@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/target
+**/data
+.git
+.env*
+resume*
+preview
+play
+rag-kb
+docs
+assets

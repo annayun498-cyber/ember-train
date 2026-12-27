@@ -19,3 +19,8 @@ Thumbs.db
 # Env & logs
 .env
 *.log
+
+# Private application materials kept next to the local checkout
+/resume*.md
+/resume*.pdf
+/resume*.html

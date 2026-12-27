@@ -29,7 +29,11 @@ const emit = defineEmits<{
           <span class="arrow">→</span>
         </button>
 
-        <button class="menu-btn primary" @click="store.screen = 'garage'">
+        <button v-if="!store.garage" class="menu-btn primary" :disabled="store.busy" @click="store.bootstrap()">
+          <span>{{ store.busy ? '正在连接车库…' : '重新连接车库' }}</span>
+          <span class="arrow">↻</span>
+        </button>
+        <button v-else class="menu-btn primary" @click="store.screen = 'garage'">
           <span>▶ 进入车库 · 开始行程</span>
           <span class="arrow">→</span>
         </button>
@@ -39,16 +43,16 @@ const emit = defineEmits<{
           <span class="arrow">?</span>
         </button>
 
-        <button class="menu-btn" @click="emit('open-stats')">
-          <span>📊 服务端埋点与战绩看板</span>
+        <button class="menu-btn" :disabled="!store.garage" @click="emit('open-stats')">
+          <span>📊 战绩看板</span>
           <span class="arrow">≡</span>
         </button>
       </div>
     </div>
 
     <div class="footer">
-      EMBER TRAIN v2.0 · VUE 3 + TYPESCRIPT + SPRING BOOT (SERVER-AUTHORITATIVE)
-      <span v-if="store.garage"> · 指挥官: {{ store.garage.nickname }} · 物资: {{ store.garage.supplies }}</span>
+      EMBER TRAIN · 02 / 在线版
+      <span v-if="store.garage"> · 指挥官  {{ store.garage.nickname }} · 物资  {{ store.garage.supplies }}</span>
     </div>
   </div>
 </template>
@@ -139,6 +143,7 @@ const emit = defineEmits<{
   border-color: rgba(124, 196, 232, 0.55);
   border-left: 4px solid var(--frost);
 }
+.menu-btn:disabled { cursor: wait; opacity: .64; }
 .arrow {
   color: var(--ember-gold);
 }
