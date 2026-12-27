@@ -23,6 +23,13 @@ video{display:block;max-width:100%;width:min(100%,95vh);height:auto;aspect-ratio
 footer{color:#bdc9cf;border-top:1px solid var(--line);font-size:14px;padding-top:16px}
 p{margin:0}strong{color:var(--amber)}
 @media(max-width:650px){nav{font-size:14px;gap:16px}video{margin:16px 0}main{width:92%}}
+#gallery{margin-top:34px;border-top:1px solid var(--line);padding-top:18px}
+h2{font-size:18px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 18px}
+figure{margin:0}figcaption{font-size:14px;margin-top:6px;color:#c1ccd5}
+img{display:block;width:100%;height:auto;border-radius:4px;border:1px solid var(--line)}
+a:focus-visible img,a:hover img{border-color:var(--amber)}
+@media(max-width:650px){.grid{grid-template-columns:1fr;gap:20px}}
 </style>
 </head>
 <body>
@@ -35,8 +42,17 @@ p{margin:0}strong{color:var(--amber)}
 <a href="./ember-train.mp4">打开 MP4 视频</a>
 </video>
 <footer><p><strong>全栈版 · 种子 314159</strong>　先打稳压器，再发射蒸汽炮。刷新后，敌方仍剩 6 点耐久。</p>
-<a href="./ember-train.mp4" download>下载 MP4 ↓</a></footer>
+<div><a href="#gallery">查看截图</a>　<a href="./ember-train.mp4" download>下载 MP4 ↓</a></div></footer>
 <p style="color:#9babb5;margin-top:8px;font-size:14px">录像使用本地运行的全栈版。在线全栈版首次启动可能需要等待。浏览器试玩版只在本机记录战绩，两版进度互不相通。</p>
+<section id="gallery" aria-labelledby="shot-title">
+<h2 id="shot-title">全栈版截图　<span>点击查看原图</span></h2>
+<div class="grid">
+<figure><a href="title.jpg"><img width="1440" height="900" src="title.jpg" alt="余烬列车的主菜单" loading="lazy"></a><figcaption><span>01</span>　从主菜单进入车库</figcaption></figure>
+<figure><a href="garage.jpg"><img width="1440" height="900" src="garage.jpg" alt="车库内的初始牌组、模块和种子输入框" loading="lazy"></a><figcaption><span>02</span>　保留默认牌组，输入种子 314159</figcaption></figure>
+<figure><a href="battle.jpg"><img width="1440" height="900" src="battle.jpg" alt="第一回合的战场和手牌" loading="lazy"></a><figcaption><span>03</span>　观察初始热量和敌方意图</figcaption></figure>
+<figure><a href="preview.jpg"><img width="1440" height="900" src="preview.jpg" alt="稳压器将热量从 50% 提到 60%，蒸汽炮的伤害从 11 点提高到 20 点" loading="lazy"></a><figcaption><span>04</span>　悬停在稳压器上，预览蒸汽炮的伤害变化</figcaption></figure>
+</div>
+</section>
 </main>
 </body>
 </html>
