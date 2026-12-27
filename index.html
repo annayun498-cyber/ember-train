@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" href="data:,">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>余烬列车 · 浏览器试玩版</title>
+  <style>
+    :root {
+      --bg-dark: #080b0f;
+      --panel-bg: rgba(11, 16, 23, 0.88);
+      --border: rgba(140, 166, 194, 0.24);
+      --ember: #ff6b2b;
+      --ember-gold: #ffbe55;
+      --frost: #7cc4e8;
+      --danger: #ff3b30;
+      --text: #edf3f9;
+      --dim: #92a4b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    body {
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #app.shake {
+      animation: screenShake 0.34s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes screenShake {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      20% { transform: translate3d(-9px, 5px, 0); }
+      40% { transform: translate3d(9px, -5px, 0); }
+      60% { transform: translate3d(-6px, -3px, 0); }
+      80% { transform: translate3d(5px, 3px, 0); }
+    }
+
+    /* Backgrounds */
+    #bg-layer {
+      position: absolute;
+      left: -2%;
+      right: -2%;
+      top: -2%;
+      bottom: -2%;
+      background-size: cover;
+      background-position: center bottom;
+      filter: brightness(0.88) contrast(1.05);
+      will-change: transform;
+      transition: background-image 0.4s ease;
+    }
+
+    #bg-layer.battle-mode {
+      bottom: 205px;
+      top: -2%;
+    }
+
+    #vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 42%, transparent 35%, rgba(4, 7, 11, 0.82) 100%);
+      z-index: 4;
+    }
+
+    #heat-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(255, 65, 18, 0.36) 84%, rgba(255, 25, 0, 0.65) 100%);
+      mix-blend-mode: screen;
+      transition: opacity 0.35s ease;
+      z-index: 5;
+    }
+
+    #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 7;
+    }
+
+    /* ================= TITLE SCREEN (CINEMATIC FULL-BLEED) ================= */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 22;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 7vw;
+      background: linear-gradient(95deg, rgba(6, 9, 14, 0.92) 0%, rgba(6, 9, 14, 0.68) 42%, rgba(6, 9, 14, 0.12) 100%);
+      transition: opacity 0.35s ease;
+    }
+
+    .title-left {
+      max-width: 480px;
+      z-index: 2;
+    }
+
+    .title-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--ember-gold);
+      margin-bottom: 12px;
+      padding: 4px 10px;
+      background: rgba(255, 107, 43, 0.12);
+      border-left: 3px solid var(--ember);
+    }
+
+    .title-logo {
+      font-size: clamp(46px, 6vw, 72px);
+      font-weight: 900;
+      letter-spacing: 6px;
+      line-height: 1.06;
+      background: linear-gradient(180deg, #ffffff 15%, #e2ebf5 52%, #ff9d5c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 24px rgba(255, 95, 25, 0.35));
+    }
+
+    .title-en {
+      font-size: 13px;
+      letter-spacing: 7px;
+      color: var(--dim);
+      margin-top: 6px;
+      margin-bottom: 18px;
+    }
+
+    .title-tagline {
+      font-size: 14px;
+      line-height: 1.7;
+      color: #b8c7d9;
+      margin-bottom: 34px;
+      border-left: 2px solid rgba(124, 196, 232, 0.35);
+      padding-left: 14px;
+    }
+
+    .title-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 280px;
+    }
+
+    .menu-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: rgba(16, 22, 32, 0.78);
+      border: 1px solid rgba(140, 166, 194, 0.25);
+      border-left: 3px solid rgba(140, 166, 194, 0.4);
+      border-radius: 4px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .menu-btn:hover {
+      transform: translateX(8px);
+      background: rgba(28, 36, 50, 0.92);
+      border-color: rgba(255, 190, 85, 0.55);
+      border-left-color: var(--ember);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.6), -4px 0 16px rgba(255, 107, 43, 0.35);
+    }
+    .menu-btn.primary {
+      background: linear-gradient(90deg, rgba(220, 68, 22, 0.34), rgba(20, 26, 36, 0.88));
+      border-color: rgba(255, 120, 50, 0.55);
+      border-left: 4px solid var(--ember);
+      color: #fff4e8;
+      box-shadow: 0 8px 28px rgba(230, 75, 24, 0.24);
+    }
+    .menu-btn.primary:hover {
+      background: linear-gradient(90deg, rgba(240, 82, 28, 0.52), rgba(26, 34, 48, 0.95));
+      box-shadow: 0 10px 32px rgba(255, 95, 30, 0.42);
+    }
+    .menu-btn .arrow { font-size: 13px; color: var(--ember-gold); opacity: 0.75; }
+
+    .title-footer {
+      position: absolute;
+      left: 7vw;
+      bottom: 24px;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: rgba(146, 164, 184, 0.65);
+      font-family: Consolas, monospace;
+    }
+
+    /* Hero Train parked in Title & Garage */
+    #hero-train-anchor {
+      position: absolute;
+      right: 4%;
+      bottom: 12%;
+      height: min(56vh, 490px);
+      z-index: 21;
+      pointer-events: none;
+      transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #hero-train-anchor.in-garage {
+      right: 50%;
+      transform: translateX(50%);
+      bottom: 18%;
+      height: min(46vh, 400px);
+    }
+    #hero-train-rig {
+      position: relative;
+      height: 100%;
+      transform-origin: 50% 92%;
+    }
+    #hero-train-rig img {
+      height: 100%;
+      width: auto;
+      display: block;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.85));
+    }
+    #hero-train-glow {
+      position: absolute;
+      left: 26%;
+      top: 46%;
+      width: 24%;
+      height: 24%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 165, 55, 0.62) 0%, rgba(255, 75, 15, 0.24) 48%, transparent 74%);
+      mix-blend-mode: screen;
+    }
+
+    /* ================= GARAGE BAY SCREEN ================= */
+    #garage-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 22;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 28px 24px;
+      background: radial-gradient(circle at 50% 52%, rgba(6, 9, 14, 0.14) 22%, rgba(6, 9, 14, 0.86) 100%);
+    }
+
+    .garage-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(10, 15, 22, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 18px;
+      backdrop-filter: blur(8px);
+    }
+
+    .garage-mid {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex: 1;
+      padding: 16px 0;
+      pointer-events: none;
+    }
+
+    .garage-panel {
+      pointer-events: auto;
+      width: 290px;
+      background: rgba(10, 15, 22, 0.88);
+      border: 1px solid rgba(140, 166, 194, 0.26);
+      border-radius: 12px;
+      padding: 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: var(--ember-gold);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .deck-mini-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .deck-mini-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 9px;
+      background: rgba(22, 30, 42, 0.72);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .deck-mini-cost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffd479, #ff6b2b);
+      color: #160904;
+      font-weight: 900;
+      font-size: 11px;
+      margin-right: 7px;
+    }
+
+    .module-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .module-btn {
+      text-align: left;
+      background: rgba(20, 28, 39, 0.86);
+      border: 1px solid rgba(140, 166, 194, 0.25);
+      border-left: 3px solid rgba(140, 166, 194, 0.35);
+      border-radius: 8px;
+      padding: 11px 12px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .module-btn:hover {
+      border-color: rgba(255, 180, 90, 0.65);
+      transform: translateX(-3px);
+    }
+    .module-btn.selected {
+      background: rgba(255, 107, 43, 0.18);
+      border-color: var(--ember);
+      border-left-width: 4px;
+      box-shadow: 0 0 18px rgba(255, 107, 43, 0.28);
+    }
+    .module-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(124, 196, 232, 0.18);
+      color: var(--frost);
+      float: right;
+    }
+    .module-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .module-desc { font-size: 11.5px; color: var(--dim); line-height: 1.45; }
+
+    .garage-bottombar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(10, 15, 22, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 20px;
+      backdrop-filter: blur(8px);
+    }
+
+    .train-spec-pills {
+      display: flex;
+      gap: 14px;
+      font-size: 13px;
+    }
+    .spec-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--dim);
+    }
+    .spec-pill strong { color: #fff; }
+    .spec-pill strong.hl { color: var(--ember-gold); }
+
+    .seed-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--dim);
+    }
+    .seed-box input {
+      width: 92px;
+      background: rgba(15, 21, 30, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 5px 8px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff7b33, #d93f14);
+      color: #fff;
+      border: 1px solid rgba(255, 200, 120, 0.45);
+      border-radius: 8px;
+      padding: 10px 24px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(230, 75, 24, 0.45);
+      transition: all 0.16s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.1); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-ghost {
+      background: rgba(28, 37, 50, 0.9);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .btn-ghost:hover { border-color: rgba(255, 180, 90, 0.6); background: rgba(40, 52, 70, 0.95); }
+
+    /* Battle HUD */
+    #battle-screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+    }
+
+    #top-hud {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      z-index: 12;
+      display: grid;
+      grid-template-columns: 1fr 380px 1fr;
+      gap: 12px;
+      align-items: start;
+      pointer-events: none;
+    }
+
+    .hud-box {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    }
+
+    .stage-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    .stage-dots { display: flex; gap: 6px; }
+    .stage-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #2b3644; border: 1px solid #4e6076;
+    }
+    .stage-dot.done { background: #52c41a; border-color: #87e8de; }
+    .stage-dot.now { background: var(--ember); box-shadow: 0 0 8px var(--ember); }
+
+    .train-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .bar-bg {
+      flex: 1;
+      height: 15px;
+      background: #1a212b;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .bar-fill-hp {
+      height: 100%;
+      background: linear-gradient(90deg, #2b8a3e, #51cf66);
+      transition: width 0.25s ease;
+    }
+    .bar-fill-enemy {
+      height: 100%;
+      background: linear-gradient(90deg, #b82925, #ef4e2f);
+      transition: width 0.25s ease;
+    }
+    .bar-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      text-shadow: 0 1px 2px #000;
+    }
+
+    .block-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(124, 196, 232, 0.2);
+      border: 1px solid rgba(124, 196, 232, 0.5);
+      color: var(--frost);
+      white-space: nowrap;
+    }
+
+    /* Center Heat Bar */
+    .heat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    .heat-track {
+      position: relative;
+      height: 16px;
+      border-radius: 5px;
+      background: linear-gradient(90deg,
+        #223548 0%, #2b4e6e 59%,
+        #b8821d 60%, #e09f24 69%,
+        #d9581e 70%, #e84418 89%,
+        #cc1818 90%, #ff2a1f 100%);
+      border: 1px solid rgba(255,255,255,0.16);
+      overflow: visible;
+    }
+    .heat-marker {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      width: 4px;
+      background: #fff;
+      border-radius: 2px;
+      box-shadow: 0 0 10px #fff;
+      transition: left 0.22s ease;
+    }
+    .heat-preview-marker {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 4px;
+      background: #ffbe55;
+      border-radius: 2px;
+      box-shadow: 0 0 12px #ffbe55;
+      opacity: 0;
+      transition: left 0.14s ease, opacity 0.14s ease;
+    }
+    .heat-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--dim);
+      margin-top: 4px;
+    }
+
+    /* Right HUD: Turn Log & Seed */
+    .right-hud {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      justify-self: end;
+      min-width: 240px;
+    }
+    .log-line {
+      font-size: 12px;
+      color: #c8d7e6;
+      min-height: 18px;
+    }
+
+    /* Battle Arena Units - mathematically locked to background rails */
+    .unit-anchor {
+      position: absolute;
+      bottom: 240px;
+      height: 300px;
+      width: auto;
+      z-index: 3;
+      will-change: transform;
+      pointer-events: none;
+    }
+    #train-anchor { left: 3%; z-index: 4; }
+    #enemy-anchor { right: 4%; z-index: 3; }
+
+    .unit-shadow {
+      position: absolute;
+      bottom: -8px;
+      left: 8%;
+      width: 84%;
+      height: 24px;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.4) 55%, rgba(0,0,0,0) 78%);
+      filter: blur(4px);
+    }
+
+    .unit-rig {
+      position: relative;
+      height: 100%;
+      width: fit-content;
+      transform-origin: 50% 96%;
+      will-change: transform;
+    }
+
+    .unit-sprite {
+      height: 100%;
+      width: auto;
+      display: block;
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,0.72));
+      transition: filter 0.12s ease;
+    }
+
+    .unit-rig.hit .unit-sprite {
+      filter: brightness(2.5) contrast(1.2) drop-shadow(0 0 26px rgba(255, 160, 60, 0.9));
+    }
+
+    #train-shield-aura {
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      border: 2px solid rgba(124, 196, 232, 0.55);
+      box-shadow: inset 0 0 28px rgba(124, 196, 232, 0.25), 0 0 22px rgba(124, 196, 232, 0.32);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    #enemy-core-glow {
+      position: absolute;
+      left: 38%;
+      top: 32%;
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 185, 70, 0.72) 0%, rgba(255, 82, 20, 0.35) 45%, transparent 72%);
+      mix-blend-mode: screen;
+      opacity: 0;
+    }
+
+    /* Enemy Floating HUD */
+    #enemy-hud {
+      position: absolute;
+      top: -64px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 260px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      backdrop-filter: blur(6px);
+    }
+
+    .intent-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .intent-tag {
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    .intent-atk { background: rgba(255, 59, 48, 0.22); color: #ff8a80; border: 1px solid rgba(255, 59, 48, 0.55); }
+    .intent-arm { background: rgba(124, 196, 232, 0.2); color: var(--frost); border: 1px solid rgba(124, 196, 232, 0.45); }
+    .intent-exp { background: rgba(255, 149, 0, 0.25); color: #ffd180; border: 1px solid rgba(255, 149, 0, 0.65); }
+
+    /* Bottom Hand & Controls */
+    #bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 268px;
+      z-index: 12;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 20px 14px;
+      background: linear-gradient(to top, rgba(6, 9, 14, 0.94) 55%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .side-controls {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 148px;
+    }
+
+    .energy-orb {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffe08a, #ff6b2b 62%, #7d1d06);
+      border: 2px solid rgba(255, 224, 140, 0.7);
+      box-shadow: 0 0 24px rgba(255, 107, 43, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #160904;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+    .energy-orb .val { font-size: 24px; line-height: 1; }
+    .energy-orb .lbl { font-size: 10px; opacity: 0.85; }
+
+    .pile-info {
+      font-size: 12px;
+      color: var(--dim);
+      background: rgba(16, 22, 32, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+
+    #hand-container {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 10px;
+      flex: 1;
+      padding: 0 12px;
+      max-width: 1080px;
+    }
+
+    .card {
+      position: relative;
+      width: 168px;
+      border-radius: 10px;
+      background: linear-gradient(165deg, #232b36 0%, #131820 62%, #1d1512 100%);
+      border: 2px solid #4c5b6e;
+      padding: 8px;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+      box-shadow: 0 12px 26px rgba(0,0,0,0.72);
+    }
+    .card:hover:not(.disabled) {
+      transform: translateY(-20px) scale(1.06);
+      border-color: var(--ember-gold);
+      box-shadow: 0 20px 36px rgba(0,0,0,0.85), 0 0 22px rgba(255, 110, 40, 0.45);
+      z-index: 5;
+    }
+    .card.disabled {
+      opacity: 0.46;
+      cursor: not-allowed;
+      filter: grayscale(0.45);
+    }
+    .card.combo-lit {
+      border-color: #ffbe55;
+      box-shadow: 0 0 18px rgba(255, 190, 85, 0.48);
+    }
+    .card.preview-boosted {
+      border-color: #ff7b33;
+      box-shadow: 0 0 20px rgba(255, 107, 43, 0.65);
+      transform: translateY(-8px);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .card-cost {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffd479, #ff6b2b 65%, #8f2208);
+      color: #160904;
+      font-weight: 900;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .card-name {
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-name.upgraded { color: #72f295; }
+
+    .card-art {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.12);
+      margin-bottom: 6px;
+      position: relative;
+    }
+    .card-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-cat-badge {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: rgba(8, 12, 18, 0.84);
+      color: #c2d4e8;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    .card-body {
+      font-size: 11px;
+      line-height: 1.42;
+      color: #cad6e3;
+      min-height: 48px;
+      background: rgba(0,0,0,0.28);
+      border-radius: 5px;
+      padding: 5px 6px;
+    }
+    .card-key {
+      position: absolute;
+      top: -9px;
+      right: 6px;
+      font-size: 10px;
+      font-family: Consolas, monospace;
+      background: #101620;
+      color: var(--dim);
+      border: 1px solid var(--border);
+      padding: 0 5px;
+      border-radius: 4px;
+    }
+    .dmg-hl { font-weight: 800; font-size: 13px; color: #fff; }
+    .dmg-hl.boost { color: #ffbe55; }
+    .dmg-hl.max { color: #ff6b2b; }
+
+    /* Floating Popups */
+    .popup {
+      position: absolute;
+      font-weight: 900;
+      font-size: 34px;
+      pointer-events: none;
+      z-index: 25;
+      animation: floatUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      text-shadow: 0 3px 8px #000;
+    }
+    .popup.dmg { color: #ffcf66; text-shadow: 0 0 16px rgba(255, 90, 20, 0.9), 0 3px 8px #000; }
+    .popup.armor { color: #8fd8ff; font-size: 24px; }
+    .popup.boiler { color: #ff4d4f; font-size: 26px; }
+    .popup.block { color: #7cc4e8; font-size: 24px; }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+      20% { opacity: 1; transform: translate(-50%, -14px) scale(1.12); }
+      100% { opacity: 0; transform: translate(-50%, -76px) scale(0.95); }
+    }
+
+    /* Modals (Reward / Repair / End) */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(5, 8, 13, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: min(760px, 94vw);
+      background: rgba(12, 18, 27, 0.96);
+      border: 1px solid rgba(255, 175, 90, 0.35);
+      border-radius: 14px;
+      padding: 24px 28px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.85);
+      text-align: center;
+    }
+    .modal-box h2 { font-size: 22px; margin-bottom: 6px; }
+    .modal-sub { font-size: 13px; color: var(--dim); margin-bottom: 18px; }
+
+    .choice-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .repair-card {
+      width: 210px;
+      background: rgba(24, 33, 46, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.16s ease;
+    }
+    .repair-card:hover {
+      border-color: var(--ember-gold);
+      transform: translateY(-4px);
+    }
+    .repair-card h3 { font-size: 15px; margin-bottom: 6px; color: #ffcf7d; }
+    .repair-card p { font-size: 12px; color: var(--dim); line-height: 1.5; }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 16px 0 20px;
+    }
+    .stat-tile {
+      background: rgba(22, 30, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .stat-tile .num { font-size: 20px; font-weight: 800; color: var(--ember-gold); }
+    .stat-tile .lbl { font-size: 11px; color: var(--dim); margin-top: 2px; }
+    .title-footer a{color:var(--frost);text-decoration:none}.title-footer a:hover{text-decoration:underline}
+  </style>
+<script>if (screen.width < 1100 && matchMedia("(pointer:coarse)").matches) document.querySelector("meta[name=viewport]").content="width=1280";</script>
+</head>
+<body>
+  <div id="app">
+    <div id="bg-layer"></div>
+    <div id="vignette"></div>
+    <div id="heat-vignette"></div>
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- 0. Hero Animated Train (shared by Title & Garage) -->
+    <div id="hero-train-anchor">
+      <div id="hero-train-rig">
+        <img src="./assets/units/player-train-cutout.png" alt="余烬号装甲列车" />
+        <div id="hero-train-glow"></div>
+      </div>
+    </div>
+
+    <!-- 1A. Cinematic Title Screen -->
+    <div id="title-screen">
+      <div class="title-left">
+        <div class="title-eyebrow">SUBTERRANEAN RAIL · SECTOR 04</div>
+        <div class="title-logo">余烬列车</div>
+        <div class="title-en">EMBER TRAIN</div>
+        <p class="title-tagline">
+          驾驶装甲蒸汽列车穿过冰封地下轨道，在升温爆发与过热炉损之间权衡每一张牌，击毁封锁机，为避难站重新接通供暖。
+        </p>
+        <div class="title-menu">
+          <button class="menu-btn primary" onclick="openGarageBay()">
+            <span>▶ 进入车库 · 开始行程</span>
+            <span class="arrow">→</span>
+          </button>
+          <button class="menu-btn" onclick="openRulesModal()">
+            <span>⚙ 锅炉与战斗规则</span>
+            <span class="arrow">?</span>
+          </button>
+          <button class="menu-btn" onclick="openHistoryModal()">
+            <span>📊 本机战绩</span>
+            <span class="arrow">≡</span>
+          </button>
+        </div>
+      </div>
+      <div class="title-footer">浏览器试玩版 · 战绩保存在本机　<a href="https://github.com/annayun498-cyber/ember-train">项目源码 ↗</a>　<a href="https://ember-train.onrender.com/">在线全栈版 ↗</a></div>
+    </div>
+
+    <!-- 1B. Full-Screen Garage Bay -->
+    <div id="garage-screen">
+      <div class="garage-topbar">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button class="btn-ghost" style="padding:5px 12px; font-size:12px;" onclick="showTitleScreen()">← 返回主界面</button>
+          <strong style="font-size:15px; letter-spacing:1px;">避难站地下车库 · 发车整备</strong>
+        </div>
+        <div class="seed-box">
+          <span>确定性种子 Seed:</span>
+          <input id="seed-input" type="number" />
+          <button class="btn-ghost" style="padding:5px 10px; font-size:12px;" onclick="randomizeSeed()">随机</button>
+        </div>
+      </div>
+
+      <div class="garage-mid">
+        <div class="garage-panel">
+          <div class="panel-title">
+            <span>起始牌组（8 张）</span>
+            <span style="font-size:11px; color:var(--dim);">3 武器 · 2 防御 · 3 锅炉</span>
+          </div>
+          <div id="starter-deck-list" class="deck-mini-list"></div>
+        </div>
+
+        <div class="garage-panel">
+          <div class="panel-title">
+            <span>列车改装槽（3 选 1）</span>
+            <span style="font-size:11px; color:var(--frost);">出发前免费更换</span>
+          </div>
+          <div id="module-grid" class="module-stack"></div>
+        </div>
+      </div>
+
+      <div class="garage-bottombar">
+        <div id="train-spec-pills" class="train-spec-pills"></div>
+        <button class="btn-primary" style="padding:11px 30px; font-size:15px;" onclick="departRun()">🔥 点火发车 →</button>
+      </div>
+    </div>
+
+    <!-- 2. Battle Screen -->
+    <div id="battle-screen">
+      <div id="top-hud">
+        <!-- Left: Stage & Player HP -->
+        <div class="hud-box">
+          <div class="stage-pill">
+            <strong id="stage-title">1/3 废弃换轨站</strong>
+            <div class="stage-dots">
+              <div id="dot-0" class="stage-dot"></div>
+              <div id="dot-1" class="stage-dot"></div>
+              <div id="dot-2" class="stage-dot"></div>
+            </div>
+          </div>
+          <div class="train-stats">
+            <span style="font-size:12px; color:var(--dim);">车体</span>
+            <div class="bar-bg">
+              <div id="player-hp-fill" class="bar-fill-hp"></div>
+              <div id="player-hp-text" class="bar-label">42 / 42</div>
+            </div>
+            <span id="player-block-pill" class="block-pill">格挡 0</span>
+          </div>
+        </div>
+
+        <!-- Center: Heat Gauge with What-If Preview -->
+        <div class="hud-box">
+          <div class="heat-header">
+            <span>锅炉热量：<strong id="heat-zone-text">常温</strong></span>
+            <span id="heat-num-text" style="font-weight:800; color:var(--frost);">50%</span>
+          </div>
+          <div class="heat-track">
+            <div id="heat-marker" class="heat-marker" style="left:50%;"></div>
+            <div id="heat-preview-marker" class="heat-preview-marker"></div>
+          </div>
+          <div class="heat-ticks">
+            <span>0% 常温</span>
+            <span style="color:#ffbe55;">60% 安全增压</span>
+            <span style="color:#ff7b33;">70% -3炉损</span>
+            <span style="color:#ff4d4f;">90% -6/爆发</span>
+          </div>
+        </div>
+
+        <!-- Right: Status & Controls -->
+        <div class="hud-box right-hud">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--dim);">
+            <span id="turn-badge">第 1 回合</span>
+            <button class="btn-ghost" style="padding:3px 9px; font-size:11px;" onclick="backToGarage()">返回车库</button>
+          </div>
+          <div id="battle-log" class="log-line">悬停手牌可实时预览热量与连携伤害变化</div>
+        </div>
+      </div>
+
+      <!-- Units -->
+      <div id="train-anchor" class="unit-anchor">
+        <div class="unit-shadow"></div>
+        <div id="train-rig" class="unit-rig">
+          <img class="unit-sprite" src="./assets/units/player-train-cutout.png" alt="余烬号" />
+          <div id="train-shield-aura"></div>
+        </div>
+      </div>
+
+      <div id="enemy-anchor" class="unit-anchor">
+        <div id="enemy-hud">
+          <div class="intent-banner">
+            <strong id="enemy-name">轨道维修机</strong>
+            <span id="enemy-intent-tag" class="intent-tag intent-atk">攻击 9</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="bar-bg">
+              <div id="enemy-hp-fill" class="bar-fill-enemy"></div>
+              <div id="enemy-hp-text" class="bar-label">26 / 26</div>
+            </div>
+            <span id="enemy-armor-pill" class="block-pill" style="display:none;">护甲 0</span>
+          </div>
+        </div>
+        <div class="unit-shadow"></div>
+        <div id="enemy-rig" class="unit-rig">
+          <img id="enemy-sprite" class="unit-sprite" src="./assets/units/enemy-repair-drone-cutout.png" alt="敌人" />
+          <div id="enemy-core-glow"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Hand & Action Bar -->
+      <div id="bottom-bar">
+        <div class="side-controls">
+          <div class="energy-orb">
+            <span id="energy-val" class="val">3/3</span>
+            <span class="lbl">能量</span>
+          </div>
+          <div id="pile-counts" class="pile-info">抽牌: 3 · 弃牌: 0</div>
+        </div>
+
+        <div id="hand-container"></div>
+
+        <div class="side-controls" style="align-items:flex-end;">
+          <button id="btn-capacitor" class="btn-ghost" style="display:none; width:100%; border-color:#ffbe55; color:#ffbe55;" onclick="onUseCapacitor()">
+            ⚡ 应急电容 [C]
+          </button>
+          <button id="btn-end-turn" class="btn-primary" style="width:100%;" onclick="onEndTurn()">
+            结束回合 [E]
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Reward Modal -->
+    <div id="reward-modal" class="modal-backdrop">
+      <div class="modal-box">
+        <h2 id="reward-title">战斗胜利 · 战利品三选一</h2>
+        <p id="reward-sub" class="modal-sub">选择一张牌加入本局牌组，或跳过以保持牌库精简</p>
+        <div id="reward-cards" class="choice-row"></div>
+        <button class="btn-ghost" onclick="onPickReward(-1)">跳过选牌 →</button>
+      </div>
+    </div>
+
+    <!-- 4. Repair Station Modal -->
+    <div id="repair-modal" class="modal-backdrop">
+      <div class="modal-box">
+        <h2>地下维修站 · 最终战前整备</h2>
+        <p class="modal-sub">前方即将进入供暖中枢迎战「封锁机 Boss」，从以下三项整备中选一项：</p>
+        <div id="repair-choices" class="choice-row"></div>
+        <div id="upgrade-picker" style="display:none;">
+          <p class="modal-sub" style="margin-bottom:10px;">选择一张攻击牌升级（基础伤害 +2）：</p>
+          <div id="upgrade-cards" class="choice-row"></div>
+          <button class="btn-ghost" onclick="cancelUpgradePick()">返回三选一</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Victory / Defeat Modal -->
+    <div id="end-modal" class="modal-backdrop">
+      <div class="modal-box">
+        <h2 id="end-title">供暖恢复 · 通关成功！</h2>
+        <p id="end-sub" class="modal-sub"></p>
+        <div id="telemetry-grid" class="telemetry-grid"></div>
+        <div id="picked-summary" style="font-size:12px; color:var(--dim); margin-bottom:18px;"></div>
+        <div style="display:flex; justify-content:center; gap:12px;">
+          <button class="btn-ghost" onclick="replaySameSeed()">同种子再打一局</button>
+          <button class="btn-primary" onclick="backToGarage()">返回车库</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Rules Modal -->
+    <div id="rules-modal" class="modal-backdrop" onclick="if(event.target===this)this.classList.remove('open')">
+      <div class="modal-box" style="text-align:left;">
+        <h2 style="text-align:center;">锅炉热量与战斗规则</h2>
+        <p class="modal-sub" style="text-align:center;">核心博弈：在过热前结束战斗，还是精准控温稳扎稳打？</p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px; line-height:1.6; color:#c8d6e5; margin-bottom:18px;">
+          <div class="stat-tile" style="text-align:left; padding:12px 14px;">
+            <strong style="color:#ffbe55;">🔥 热量 4 档区间</strong><br/>
+            • 0%～59%：常温基础伤害<br/>
+            • 60%～69%：<span style="color:#ffbe55;">安全增压</span>（增压攻击 +50%，无炉损）<br/>
+            • 70%～89%：<span style="color:#ff7b33;">过热增压</span>（+50%，回合末 -3 耐久）<br/>
+            • 90%～100%：<span style="color:#ff4d4f;">极限超压</span>（-6 耐久，超压射流爆发）
+          </div>
+          <div class="stat-tile" style="text-align:left; padding:12px 14px;">
+            <strong style="color:#7cc4e8;">⚙ 结算与快捷键</strong><br/>
+            • 每张牌<strong>先按出牌前热量结算</strong>，再变更温度<br/>
+            • 悬停任意手牌可实时预览全手牌伤害与连携变化<br/>
+            • 满热 100% 时打升温牌不触发蒸汽炮连携<br/>
+            • 快捷键：<code>1-9</code> 出牌 · <code>E</code> 结束回合 · <code>C</code> 电容
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <button class="btn-primary" onclick="document.getElementById('rules-modal').classList.remove('open')">明白了</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Local History / Telemetry Modal -->
+    <div id="history-modal" class="modal-backdrop" onclick="if(event.target===this)this.classList.remove('open')">
+      <div class="modal-box">
+        <h2>本机试玩战绩（埋点预览）</h2>
+        <p class="modal-sub">正式版将持久化到 Spring Boot 后端并输出全局数据分析看板</p>
+        <div id="history-stats" class="telemetry-grid"></div>
+        <div id="history-list" style="max-height:180px; overflow-y:auto; text-align:left; font-size:12px; color:var(--dim); margin-bottom:16px;"></div>
+        <button class="btn-primary" onclick="document.getElementById('history-modal').classList.remove('open')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { CARDS, MODULES, STAGES, STARTER_DECK_IDS } from "./data.js";
+    import {
+      createRun,
+      getHeatZone,
+      getCurrentIntent,
+      computeCardDamage,
+      isComboActive,
+      previewCardHover,
+      playCard,
+      useCapacitor,
+      endTurn,
+      pickReward,
+      chooseRepair,
+    } from "./engine.js";
+
+    // --- App State ---
+    let selectedModule = "pressurized_car";
+    let runState = null;
+    let hoveredHandIdx = null;
+    let isBusy = false;
+
+    const fxState = {
+      mouseX: 0, mouseY: 0, smoothX: 0, smoothY: 0,
+      trainRecoil: 0, enemyRecoil: 0,
+      particles: [], beams: [],
+    };
+
+    // --- DOM ---
+    const appEl = document.getElementById("app");
+    const bgLayer = document.getElementById("bg-layer");
+    const heatVignette = document.getElementById("heat-vignette");
+    const titleScreen = document.getElementById("title-screen");
+    const heroTrainAnchor = document.getElementById("hero-train-anchor");
+    const heroTrainRig = document.getElementById("hero-train-rig");
+    const heroTrainGlow = document.getElementById("hero-train-glow");
+    const garageScreen = document.getElementById("garage-screen");
+    const battleScreen = document.getElementById("battle-screen");
+    const seedInput = document.getElementById("seed-input");
+    const trainAnchor = document.getElementById("train-anchor");
+    const enemyAnchor = document.getElementById("enemy-anchor");
+    const trainRig = document.getElementById("train-rig");
+    const enemyRig = document.getElementById("enemy-rig");
+    const enemyCoreGlow = document.getElementById("enemy-core-glow");
+
+    // --- Canvas FX ---
+    const canvas = document.getElementById("fx-canvas");
+    const ctx = canvas.getContext("2d");
+    let W = 0, H = 0;
+    function syncTrackAlignment() {
+      const HAND_OFFSET = 205;
+      const bgW = W * 1.04;
+      const bgH = Math.max(240, H - HAND_OFFSET + H * 0.02);
+      const bgAspect = 1344 / 756;
+      const renderedH = (bgW / bgH > bgAspect) ? (bgW / bgAspect) : bgH;
+      // Rail line in bg-underground-track.jpg sits at ~87.5% from top
+      const railFromBgBottom = (1 - 0.875) * renderedH;
+      const railFromScreenBottom = HAND_OFFSET + railFromBgBottom;
+
+      // Staggered 3/4 depth planes & wider combat spacing:
+      // Train sits slightly closer in the foreground-left; Enemy stands slightly further back/higher on the right
+      const trainH = Math.max(185, Math.min(renderedH * 0.40, (H - HAND_OFFSET) * 0.48));
+      const enemyH = Math.max(175, Math.min(renderedH * 0.37, (H - HAND_OFFSET) * 0.45));
+
+      trainAnchor.style.bottom = `${Math.max(HAND_OFFSET + 4, railFromScreenBottom - 14)}px`;
+      enemyAnchor.style.bottom = `${railFromScreenBottom + 28}px`;
+      trainAnchor.style.height = `${trainH}px`;
+      enemyAnchor.style.height = `${enemyH}px`;
+    }
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      syncTrackAlignment();
+    }
+    window.addEventListener("resize", resize);
+    resize();
+    window.addEventListener("mousemove", (e) => {
+      fxState.mouseX = (e.clientX / W - 0.5) * 2;
+      fxState.mouseY = (e.clientY / H - 0.5) * 2;
+    });
+
+    // --- Title & Garage Navigation ---
+    function randomizeSeed() {
+      seedInput.value = Math.floor(100000 + Math.random() * 899999);
+    }
+    window.randomizeSeed = randomizeSeed;
+
+    function showTitleScreen() {
+      runState = null;
+      hoveredHandIdx = null;
+      bgLayer.classList.remove("battle-mode");
+      bgLayer.style.backgroundImage = 'url("./assets/scenes/bg-garage.jpg")';
+      heatVignette.style.opacity = "0";
+      titleScreen.style.display = "flex";
+      garageScreen.style.display = "none";
+      battleScreen.style.display = "none";
+      heroTrainAnchor.style.display = "block";
+      heroTrainAnchor.classList.remove("in-garage");
+      closeAllModals();
+    }
+    window.showTitleScreen = showTitleScreen;
+
+    function renderGarage() {
+      bgLayer.classList.remove("battle-mode");
+      bgLayer.style.backgroundImage = 'url("./assets/scenes/bg-garage.jpg")';
+      heatVignette.style.opacity = "0";
+      titleScreen.style.display = "none";
+      garageScreen.style.display = "flex";
+      battleScreen.style.display = "none";
+      heroTrainAnchor.style.display = "block";
+      heroTrainAnchor.classList.add("in-garage");
+      closeAllModals();
+
+      // Starter deck summary (grouped by card id)
+      const counts = {};
+      STARTER_DECK_IDS.forEach((id) => { counts[id] = (counts[id] || 0) + 1; });
+      document.getElementById("starter-deck-list").innerHTML = Object.entries(counts).map(([id, cnt]) => {
+        const c = CARDS[id];
+        return `
+          <div class="deck-mini-row">
+            <div><span class="deck-mini-cost">${c.cost}</span><strong>${c.name}</strong> <span style="color:var(--dim); font-size:11px;">${c.categoryLabel}</span></div>
+            <span style="color:var(--ember-gold); font-weight:700;">×${cnt}</span>
+          </div>
+        `;
+      }).join("");
+
+      const grid = document.getElementById("module-grid");
+      grid.innerHTML = Object.values(MODULES).map((m) => `
+        <button class="module-btn ${selectedModule === m.id ? "selected" : ""}" onclick="selectModule('${m.id}')">
+          <span class="module-tag">${m.tag}</span>
+          <div class="module-name">${m.name}</div>
+          <div class="module-desc">${m.desc}</div>
+        </button>
+      `).join("");
+
+      const hpVal = selectedModule === "reinforced_hull" ? 46 : 42;
+      const heatVal = selectedModule === "pressurized_car" ? 60 : 50;
+      const modBonus = selectedModule === "condenser_car" ? "首降格挡 +4" : selectedModule === "pressurized_car" ? "开局即安全增压" : "车体耐久 +4";
+      document.getElementById("train-spec-pills").innerHTML = `
+        <div class="spec-pill">出发耐久 <strong class="${hpVal > 42 ? "hl" : ""}">${hpVal} / ${hpVal}</strong></div>
+        <div class="spec-pill">开战热量 <strong class="${heatVal > 50 ? "hl" : ""}">${heatVal}%</strong></div>
+        <div class="spec-pill">每回合能量 <strong>3 格</strong></div>
+        <div class="spec-pill">模块效果 <strong class="hl">${modBonus}</strong></div>
+      `;
+    }
+
+    window.openGarageBay = () => renderGarage();
+    window.openRulesModal = () => document.getElementById("rules-modal").classList.add("open");
+    window.openHistoryModal = () => {
+      const list = JSON.parse(localStorage.getItem("ember_train_history") || "[]");
+      const total = list.length;
+      const wins = list.filter((r) => r.won).length;
+      const winRate = total ? Math.round((wins / total) * 100) : 0;
+      const avgTurns = total ? (list.reduce((s, r) => s + r.turns, 0) / total).toFixed(1) : "-";
+      document.getElementById("history-stats").innerHTML = `
+        <div class="stat-tile"><div class="num">${total}</div><div class="lbl">总局数</div></div>
+        <div class="stat-tile"><div class="num">${wins}</div><div class="lbl">通关次数</div></div>
+        <div class="stat-tile"><div class="num">${winRate}%</div><div class="lbl">通关率</div></div>
+        <div class="stat-tile"><div class="num">${avgTurns}</div><div class="lbl">平均回合</div></div>
+      `;
+      document.getElementById("history-list").innerHTML = list.length
+        ? list.slice(0, 8).map((r) => `
+            <div style="display:flex; justify-content:space-between; padding:6px 8px; border-bottom:1px solid rgba(255,255,255,0.06);">
+              <span>${r.won ? "🔥 通关" : "❄️ 失败"} · ${MODULES[r.moduleId]?.name || r.moduleId} (Seed ${r.seed})</span>
+              <span>${r.turns} 回合 · ${r.durationSec}s · 剩余 ${r.hp} 耐久</span>
+            </div>
+          `).join("")
+        : `<div style="text-align:center; padding:18px 0;">暂无记录，先进入车库发车打一局吧！</div>`;
+      document.getElementById("history-modal").classList.add("open");
+    };
+
+    window.selectModule = (id) => {
+      selectedModule = id;
+      renderGarage();
+    };
+
+    window.departRun = () => {
+      const seed = Number(seedInput.value) || Math.floor(100000 + Math.random() * 899999);
+      seedInput.value = seed;
+      runState = createRun(selectedModule, seed);
+      titleScreen.style.display = "none";
+      garageScreen.style.display = "none";
+      heroTrainAnchor.style.display = "none";
+      battleScreen.style.display = "block";
+      bgLayer.classList.add("battle-mode");
+      bgLayer.style.backgroundImage = 'url("./assets/scenes/bg-underground-track.jpg")';
+      syncTrackAlignment();
+      setLog(`发车成功（Seed: ${seed}）！悬停手牌可预览热量与连携变化`);
+      renderBattle();
+    };
+
+    window.backToGarage = () => {
+      runState = null;
+      hoveredHandIdx = null;
+      renderGarage();
+    };
+
+    window.replaySameSeed = () => {
+      closeAllModals();
+      runState = createRun(selectedModule, runState.seed);
+      setLog(`同种子重开（Seed: ${runState.seed}）`);
+      renderBattle();
+    };
+
+    function closeAllModals() {
+      document.getElementById("reward-modal").classList.remove("open");
+      document.getElementById("repair-modal").classList.remove("open");
+      document.getElementById("end-modal").classList.remove("open");
+    }
+
+    function setLog(msg) {
+      document.getElementById("battle-log").textContent = msg;
+    }
+
+    // --- Render Battle ---
+    function renderBattle() {
+      if (!runState || !runState.battle) return;
+      const b = runState.battle;
+      const stageCfg = STAGES[runState.stageIndex];
+      const hoverPreview = hoveredHandIdx !== null ? previewCardHover(runState, hoveredHandIdx) : null;
+
+      // Stage dots
+      document.getElementById("stage-title").textContent = `${runState.stageIndex + 1}/3 ${stageCfg.location}`;
+      for (let i = 0; i < 3; i++) {
+        const dot = document.getElementById(`dot-${i}`);
+        dot.className = "stage-dot" + (i < runState.stageIndex ? " done" : i === runState.stageIndex ? " now" : "");
+      }
+
+      // Player HP & Block
+      const hpPct = Math.max(0, (runState.hp / runState.maxHp) * 100);
+      document.getElementById("player-hp-fill").style.width = `${hpPct}%`;
+      document.getElementById("player-hp-text").textContent = `${runState.hp} / ${runState.maxHp}`;
+      const blockPill = document.getElementById("player-block-pill");
+      if (hoverPreview && hoverPreview.nextBlock !== b.block) {
+        blockPill.textContent = `格挡 ${b.block} → ${hoverPreview.nextBlock}`;
+      } else {
+        blockPill.textContent = `格挡 ${b.block}`;
+      }
+      document.getElementById("train-shield-aura").style.opacity = b.block > 0 ? "1" : "0";
+
+      // Heat Gauge & Hover Preview
+      const curZone = getHeatZone(b.heat);
+      document.getElementById("heat-marker").style.left = `calc(${b.heat}% - 2px)`;
+      const previewMarker = document.getElementById("heat-preview-marker");
+      const heatNum = document.getElementById("heat-num-text");
+      const heatZoneText = document.getElementById("heat-zone-text");
+
+      if (hoverPreview && hoverPreview.newHeat !== b.heat) {
+        previewMarker.style.opacity = "1";
+        previewMarker.style.left = `calc(${hoverPreview.newHeat}% - 2px)`;
+        heatNum.textContent = `${b.heat}% → ${hoverPreview.newHeat}%`;
+        heatNum.style.color = "#ffbe55";
+        heatZoneText.textContent = `${hoverPreview.newZone.label}${hoverPreview.newZone.boilerDamage ? ` (-${hoverPreview.newZone.boilerDamage}炉损)` : ""}`;
+      } else {
+        previewMarker.style.opacity = "0";
+        heatNum.textContent = `${b.heat}%`;
+        heatNum.style.color = b.heat >= 90 ? "#ff4d4f" : b.heat >= 70 ? "#ff7b33" : b.heat >= 60 ? "#ffbe55" : "var(--frost)";
+        heatZoneText.textContent = `${curZone.label}${curZone.boilerDamage ? ` (回合末 -${curZone.boilerDamage}炉损)` : ""}`;
+      }
+
+      heatVignette.style.opacity = b.heat >= 90 ? "0.9" : b.heat >= 70 ? "0.45" : b.heat >= 60 ? "0.14" : "0";
+
+      // Turn & Energy
+      document.getElementById("turn-badge").textContent = `第 ${b.turn} 回合 · Seed ${runState.seed}`;
+      document.getElementById("energy-val").textContent = `${b.energy}/${b.maxEnergy}`;
+      document.getElementById("pile-counts").textContent = `抽牌: ${b.drawPile.length} · 弃牌: ${b.discardPile.length}`;
+
+      // Capacitor button (only Stage 3)
+      const capBtn = document.getElementById("btn-capacitor");
+      capBtn.style.display = (runState.stageIndex === 2 && runState.hasCapacitor && !runState.capacitorUsed) ? "block" : "none";
+
+      // Enemy
+      const e = b.enemy;
+      document.getElementById("enemy-name").textContent = e.name;
+      document.getElementById("enemy-sprite").src = e.art;
+      const ePct = Math.max(0, (e.hp / e.maxHp) * 100);
+      document.getElementById("enemy-hp-fill").style.width = `${ePct}%`;
+      document.getElementById("enemy-hp-text").textContent = `${e.hp} / ${e.maxHp}`;
+
+      const armorPill = document.getElementById("enemy-armor-pill");
+      if (e.armor > 0) {
+        armorPill.style.display = "inline-block";
+        armorPill.textContent = `护甲 ${e.armor}`;
+      } else {
+        armorPill.style.display = "none";
+      }
+
+      const intent = getCurrentIntent(e);
+      const intentEl = document.getElementById("enemy-intent-tag");
+      intentEl.textContent = intent.label;
+      intentEl.className = "intent-tag " + (intent.type === "attack" ? "intent-atk" : intent.type === "armor" ? "intent-arm" : "intent-exp");
+
+      // Hand Cards
+      const handEl = document.getElementById("hand-container");
+      handEl.innerHTML = b.hand.map((inst, idx) => {
+        const def = CARDS[inst.id];
+        const canPlay = b.energy >= def.cost && runState.phase === "battle";
+        const curDmg = computeCardDamage(inst, b);
+        const simDmg = hoverPreview && hoverPreview.otherCardPreviews[inst.uid];
+
+        let dmgHtml = "";
+        let previewBoosted = false;
+        if (def.damage > 0) {
+          if (simDmg && simDmg.total !== curDmg.total) {
+            previewBoosted = simDmg.total > curDmg.total;
+            dmgHtml = `<span class="dmg-hl ${previewBoosted ? "max" : ""}">${curDmg.total}→${simDmg.total}</span>`;
+          } else {
+            const cls = curDmg.combo || curDmg.exposed ? "max" : curDmg.boosted ? "boost" : "";
+            dmgHtml = `<span class="dmg-hl ${cls}">${curDmg.total}</span>`;
+          }
+        }
+        const desc = def.desc.replace("{dmg}", dmgHtml);
+        const comboLit = canPlay && isComboActive(def, b);
+
+        return `
+          <div class="card ${canPlay ? "" : "disabled"} ${comboLit ? "combo-lit" : ""} ${previewBoosted ? "preview-boosted" : ""}"
+               data-idx="${idx}"
+               onmouseenter="onCardHover(${idx})"
+               onmouseleave="onCardLeave()"
+               onclick="onPlayCard(${idx})">
+            <span class="card-key">${idx + 1}</span>
+            <div class="card-head">
+              <div class="card-cost">${def.cost}</div>
+              <div class="card-name ${inst.upgraded ? "upgraded" : ""}">${def.name}${inst.upgraded ? "+" : ""}</div>
+            </div>
+            <div class="card-art">
+              <img src="${def.art}" alt="${def.name}" style="${def.tempTint ? `filter:${def.tempTint};` : ""}" />
+              <span class="card-cat-badge">${def.categoryLabel}</span>
+            </div>
+            <div class="card-body">${desc}</div>
+          </div>
+        `;
+      }).join("");
+
+      // Check phase modals
+      if (runState.phase === "reward") openRewardModal();
+      else if (runState.phase === "repair") openRepairModal();
+      else if (runState.phase === "victory" || runState.phase === "defeat") openEndModal();
+    }
+
+    // --- Interactions ---
+    window.onCardHover = (idx) => {
+      if (hoveredHandIdx === idx) return;
+      hoveredHandIdx = idx;
+      renderBattle();
+    };
+    window.onCardLeave = () => {
+      if (hoveredHandIdx === null) return;
+      hoveredHandIdx = null;
+      renderBattle();
+    };
+
+    window.onPlayCard = (idx) => {
+      if (isBusy || !runState || runState.phase !== "battle") return;
+      hoveredHandIdx = null;
+      const events = playCard(runState, idx);
+      if (events.length === 0) return;
+      processEvents(events);
+      renderBattle();
+    };
+
+    window.onUseCapacitor = () => {
+      if (isBusy || !runState) return;
+      const events = useCapacitor(runState);
+      if (events.length) {
+        setLog("⚡ 启动应急电容，立即获得 +1 能量！");
+        spawnPopup("+1 能量", trainAnchor, "dmg");
+        renderBattle();
+      }
+    };
+
+    window.onEndTurn = () => {
+      if (isBusy || !runState || runState.phase !== "battle") return;
+      hoveredHandIdx = null;
+      isBusy = true;
+      const events = endTurn(runState);
+      processEvents(events);
+      setTimeout(() => {
+        isBusy = false;
+        renderBattle();
+      }, 280);
+    };
+
+    // Keyboard shortcuts
+    window.addEventListener("keydown", (e) => {
+      if (!runState || runState.phase !== "battle" || isBusy) return;
+      if (e.key >= "1" && e.key <= "9") {
+        const idx = Number(e.key) - 1;
+        if (idx < runState.battle.hand.length) onPlayCard(idx);
+      } else if (e.key === "e" || e.key === "E") {
+        onEndTurn();
+      } else if (e.key === "c" || e.key === "C") {
+        onUseCapacitor();
+      }
+    });
+
+    // --- Visual Event Processing ---
+    function getCenter(el) {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.45 };
+    }
+
+    function spawnPopup(text, anchorEl, cls = "dmg", offsetY = 0) {
+      const c = getCenter(anchorEl);
+      const el = document.createElement("div");
+      el.className = `popup ${cls}`;
+      el.textContent = text;
+      el.style.left = `${c.x + (Math.random() - 0.5) * 40}px`;
+      el.style.top = `${c.y - 30 + offsetY}px`;
+      appEl.appendChild(el);
+      setTimeout(() => el.remove(), 1000);
+    }
+
+    function triggerShake() {
+      appEl.classList.remove("shake");
+      void appEl.offsetWidth;
+      appEl.classList.add("shake");
+    }
+
+    function processEvents(events) {
+      const tPos = getCenter(trainAnchor);
+      const ePos = getCenter(enemyAnchor);
+
+      for (const ev of events) {
+        if (ev.type === "CARD_PLAYED") {
+          setLog(`打出「${ev.name}」`);
+          if (ev.category === "weapon") {
+            fxState.trainRecoil = -16;
+            fxState.beams.push({ x1: tPos.x + 60, y1: tPos.y - 10, x2: ePos.x - 20, y2: ePos.y, life: 0, maxLife: 0.3, color: "fire" });
+          }
+        } else if (ev.type === "ARMOR_SHRED") {
+          spawnSparks(ePos.x - 20, ePos.y, 20, "shard");
+          spawnPopup(`破甲 -${ev.amount}`, enemyAnchor, "armor", -18);
+        } else if (ev.type === "ENEMY_ARMOR_HIT") {
+          spawnSparks(ePos.x - 20, ePos.y, 16, "shard");
+          spawnPopup(`护甲 -${ev.amount}`, enemyAnchor, "armor", 12);
+          fxState.enemyRecoil = 14;
+        } else if (ev.type === "ENEMY_DAMAGED") {
+          spawnSparks(ePos.x, ePos.y, ev.boosted ? 36 : 20, "spark");
+          const suffix = ev.exposed ? " 暴露!" : ev.combo ? " 连携!" : "";
+          spawnPopup(`-${ev.amount}${suffix}`, enemyAnchor, "dmg", -24);
+          fxState.enemyRecoil = 22;
+          enemyRig.classList.add("hit");
+          setTimeout(() => enemyRig.classList.remove("hit"), 130);
+          triggerShake();
+        } else if (ev.type === "PLAYER_BLOCK") {
+          spawnPopup(`+${ev.amount} 格挡`, trainAnchor, "block", -10);
+        } else if (ev.type === "PLAYER_DAMAGED") {
+          fxState.beams.push({ x1: ePos.x - 40, y1: ePos.y, x2: tPos.x + 30, y2: tPos.y, life: 0, maxLife: 0.28, color: "enemy" });
+          spawnSparks(tPos.x + 20, tPos.y, 24, "spark");
+          spawnPopup(`-${ev.amount}`, trainAnchor, "boiler", -20);
+          fxState.trainRecoil = -22;
+          trainRig.classList.add("hit");
+          setTimeout(() => trainRig.classList.remove("hit"), 150);
+          triggerShake();
+          setLog(`${ev.source} 造成 ${ev.amount} 点伤害！`);
+        } else if (ev.type === "ATTACK_BLOCKED") {
+          spawnPopup(`格挡 ${ev.amount}`, trainAnchor, "block", 12);
+          setLog(`装甲格挡了 ${ev.amount} 点攻击`);
+        } else if (ev.type === "BOILER_DAMAGE") {
+          spawnSparks(tPos.x, tPos.y - 20, 20, "spark");
+          spawnPopup(`炉损 -${ev.amount}`, trainAnchor, "boiler", 26);
+          setLog(`锅炉过热！承受 ${ev.amount} 点炉损`);
+        } else if (ev.type === "BOSS_VENT") {
+          setLog("封锁机正在散热！护甲清空，下回合核心暴露（受伤 +25%）！");
+        } else if (ev.type === "ENEMY_DEFEATED") {
+          spawnSparks(ePos.x, ePos.y, 55, "spark");
+          setLog("目标击毁！");
+        }
+      }
+    }
+
+    // --- Modals ---
+    function openRewardModal() {
+      const modal = document.getElementById("reward-modal");
+      modal.classList.add("open");
+      const isStage2 = runState.stageIndex === 1;
+      document.getElementById("reward-title").textContent = isStage2
+        ? "第 2 场胜利 · 含升级武器三选一"
+        : "第 1 场胜利 · 战利品三选一";
+      const wrap = document.getElementById("reward-cards");
+      wrap.innerHTML = runState.rewardOptions.map((inst, idx) => {
+        const def = CARDS[inst.id];
+        const baseDmg = def.damage ? def.damage + (inst.upgraded ? 2 : 0) : 0;
+        const desc = def.desc.replace("{dmg}", `<span class="dmg-hl boost">${baseDmg}</span>`);
+        return `
+          <div class="card" onclick="onPickReward(${idx})">
+            <div class="card-head">
+              <div class="card-cost">${def.cost}</div>
+              <div class="card-name ${inst.upgraded ? "upgraded" : ""}">${def.name}${inst.upgraded ? "+" : ""}</div>
+            </div>
+            <div class="card-art">
+              <img src="${def.art}" alt="${def.name}" style="${def.tempTint ? `filter:${def.tempTint};` : ""}" />
+              <span class="card-cat-badge">${def.categoryLabel}</span>
+            </div>
+            <div class="card-body">${desc}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.onPickReward = (idx) => {
+      document.getElementById("reward-modal").classList.remove("open");
+      pickReward(runState, idx);
+      renderBattle();
+    };
+
+    function openRepairModal() {
+      const modal = document.getElementById("repair-modal");
+      modal.classList.add("open");
+      document.getElementById("repair-choices").style.display = "flex";
+      document.getElementById("upgrade-picker").style.display = "none";
+
+      const healAmt = Math.min(8, runState.maxHp - runState.hp);
+      const upgradable = runState.deck.filter((c) => !c.upgraded && CARDS[c.id].damage > 0);
+
+      document.getElementById("repair-choices").innerHTML = `
+        <div class="repair-card" onclick="onRepair('heal')">
+          <h3>🔧 抢修车体</h3>
+          <p>恢复 8 点耐久（当前 ${runState.hp}/${runState.maxHp}，实际恢复 +${healAmt}）。</p>
+        </div>
+        <div class="repair-card" onclick="${upgradable.length ? "showUpgradePicker()" : ""}" style="${upgradable.length ? "" : "opacity:0.45; cursor:not-allowed;"}">
+          <h3>🔥 武器强化</h3>
+          <p>升级牌库中一张未升级的攻击牌，基础伤害 +2（仍享受增压倍率）。</p>
+        </div>
+        <div class="repair-card" onclick="onRepair('capacitor')">
+          <h3>⚡ 应急电容</h3>
+          <p>最终战任意回合免费启动一次，立即获得 +1 能量，配合 3 费大牌爆发。</p>
+        </div>
+      `;
+    }
+
+    window.showUpgradePicker = () => {
+      document.getElementById("repair-choices").style.display = "none";
+      document.getElementById("upgrade-picker").style.display = "block";
+      const upgradable = runState.deck.filter((c) => !c.upgraded && CARDS[c.id].damage > 0);
+      document.getElementById("upgrade-cards").innerHTML = upgradable.map((inst) => {
+        const def = CARDS[inst.id];
+        return `
+          <div class="card" onclick="onRepair('upgrade', '${inst.uid}')">
+            <div class="card-head">
+              <div class="card-cost">${def.cost}</div>
+              <div class="card-name upgraded">${def.name}+</div>
+            </div>
+            <div class="card-art">
+              <img src="${def.art}" alt="${def.name}" style="${def.tempTint ? `filter:${def.tempTint};` : ""}" />
+            </div>
+            <div class="card-body">基础伤害 ${def.damage} → <strong style="color:#72f295;">${def.damage + 2}</strong></div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    window.cancelUpgradePick = () => {
+      document.getElementById("repair-choices").style.display = "flex";
+      document.getElementById("upgrade-picker").style.display = "none";
+    };
+
+    window.onRepair = (choice, uid = null) => {
+      document.getElementById("repair-modal").classList.remove("open");
+      chooseRepair(runState, choice, uid);
+      setLog("进入供暖中枢！迎战最终 Boss「封锁机」");
+      renderBattle();
+    };
+
+    function openEndModal() {
+      const modal = document.getElementById("end-modal");
+      if (modal.classList.contains("open")) return;
+      modal.classList.add("open");
+      const won = runState.phase === "victory";
+      const sec = Math.max(1, Math.round((Date.now() - runState.telemetry.startedAt) / 1000));
+      // Save local run history
+      try {
+        const hist = JSON.parse(localStorage.getItem("ember_train_history") || "[]");
+        hist.unshift({ won, seed: runState.seed, moduleId: runState.moduleId, turns: runState.telemetry.turns, durationSec: sec, hp: runState.hp });
+        localStorage.setItem("ember_train_history", JSON.stringify(hist.slice(0, 30)));
+      } catch (_) {}
+      document.getElementById("end-title").textContent = won ? "🔥 供暖重启 · 通关成功！" : "❄️ 车体损毁 · 行程终止";
+      document.getElementById("end-sub").textContent = won
+        ? `你击毁了封锁机，成功接通避难站供暖！（Seed: ${runState.seed}）`
+        : `列车在第 ${runState.stageIndex + 1} 站失去动力，调整控温节奏再来一局！（Seed: ${runState.seed}）`;
+
+      document.getElementById("telemetry-grid").innerHTML = `
+        <div class="stat-tile"><div class="num">${sec}s</div><div class="lbl">本局用时</div></div>
+        <div class="stat-tile"><div class="num">${runState.telemetry.turns}</div><div class="lbl">总回合数</div></div>
+        <div class="stat-tile"><div class="num">${runState.telemetry.overheatTurns}</div><div class="lbl">过热炉损回合</div></div>
+        <div class="stat-tile"><div class="num">${runState.hp}/${runState.maxHp}</div><div class="lbl">剩余耐久</div></div>
+      `;
+      const picked = runState.telemetry.pickedCards;
+      document.getElementById("picked-summary").textContent =
+        `本局模块：${MODULES[runState.moduleId].name} ｜ 局内选牌：${picked.length ? picked.join("、") : "无"}`;
+    }
+
+    // --- Particle Loop (Route 1 FX) ---
+    function spawnSparks(cx, cy, count, type) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 110 + Math.random() * 340;
+        fxState.particles.push({
+          type, x: cx, y: cy,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 50,
+          size: type === "shard" ? 3 + Math.random() * 4 : 2 + Math.random() * 3,
+          alpha: 1, life: 0, maxLife: 0.4 + Math.random() * 0.4,
+        });
+      }
+    }
+
+    function spawnAmbientSteam(anchorEl, side) {
+      const r = anchorEl.getBoundingClientRect();
+      if (r.width === 0) return;
+      const x = r.left + r.width * (side === "train" ? 0.42 : 0.52) + (Math.random() - 0.5) * 30;
+      const y = r.top + r.height * 0.22;
+      fxState.particles.push({
+        type: "steam", x, y,
+        vx: (side === "train" ? -24 : -10) + (Math.random() - 0.5) * 14,
+        vy: -26 - Math.random() * 20,
+        size: 12 + Math.random() * 14, grow: 20, alpha: 0.22,
+        life: 0, maxLife: 1.5 + Math.random() * 0.8,
+      });
+    }
+
+    let lastT = performance.now();
+    let steamAcc = 0, snowAcc = 0;
+
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      const t = now / 1000;
+
+      fxState.smoothX += (fxState.mouseX - fxState.smoothX) * 0.08;
+      fxState.smoothY += (fxState.mouseY - fxState.smoothY) * 0.08;
+      bgLayer.style.transform = `translate3d(${-fxState.smoothX * 12}px, ${-fxState.smoothY * 7}px, 0)`;
+
+      if (heroTrainAnchor.style.display !== "none") {
+        const idleY = Math.sin(t * 2.0) * 3;
+        heroTrainRig.style.transform = `translate3d(${-fxState.smoothX * 16}px, ${idleY - fxState.smoothY * 8}px, 0) scaleY(${1 + Math.sin(t * 2.0) * 0.01})`;
+        heroTrainGlow.style.opacity = (0.55 + 0.45 * Math.sin(t * 3.0)).toFixed(2);
+        steamAcc += dt;
+        if (steamAcc > 0.28) {
+          spawnAmbientSteam(heroTrainAnchor, "train");
+          steamAcc = 0;
+        }
+      } else if (runState && battleScreen.style.display === "block") {
+        trainAnchor.style.transform = `translate3d(${-fxState.smoothX * 26}px, ${-fxState.smoothY * 13}px, 0)`;
+        enemyAnchor.style.transform = `translate3d(${-fxState.smoothX * 18}px, ${-fxState.smoothY * 9}px, 0)`;
+
+        fxState.trainRecoil *= Math.pow(0.001, dt);
+        fxState.enemyRecoil *= Math.pow(0.001, dt);
+
+        const trainY = Math.sin(t * 2.6) * 3.5;
+        trainRig.style.transform = `translate3d(${fxState.trainRecoil}px, ${trainY}px, 0) scaleY(${1 + Math.sin(t * 2.6) * 0.012})`;
+
+        const exposed = runState.battle?.enemy?.exposed;
+        const eSpd = exposed ? 4.4 : 2.1;
+        const eY = Math.sin(t * eSpd + 1.2) * 4.5;
+        enemyRig.style.transform = `translate3d(${fxState.enemyRecoil}px, ${eY}px, 0) scaleY(${1 + Math.sin(t * eSpd + 1.2) * 0.016})`;
+
+        const pulse = 0.55 + 0.45 * Math.sin(t * (exposed ? 7 : 3));
+        enemyCoreGlow.style.opacity = exposed ? (pulse * 1.1).toFixed(2) : (runState.stageIndex === 2 ? (pulse * 0.55).toFixed(2) : "0");
+
+        steamAcc += dt;
+        if (steamAcc > 0.22) {
+          spawnAmbientSteam(trainAnchor, "train");
+          spawnAmbientSteam(enemyAnchor, "enemy");
+          steamAcc = 0;
+        }
+      }
+
+      snowAcc += dt;
+      if (snowAcc > 0.14) {
+        fxState.particles.push({
+          type: "snow", x: Math.random() * W, y: -8,
+          vx: -16 - Math.random() * 18, vy: 28 + Math.random() * 28,
+          size: 1.4 + Math.random() * 2.2, alpha: 0.32, life: 0, maxLife: 5,
+        });
+        snowAcc = 0;
+      }
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Beams
+      for (let i = fxState.beams.length - 1; i >= 0; i--) {
+        const b = fxState.beams[i];
+        b.life += dt;
+        if (b.life >= b.maxLife) { fxState.beams.splice(i, 1); continue; }
+        const p = 1 - b.life / b.maxLife;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.strokeStyle = b.color === "fire" ? `rgba(255, 96, 24, ${p * 0.8})` : `rgba(255, 50, 50, ${p * 0.75})`;
+        ctx.lineWidth = 34 * p;
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 245, 210, ${p})`;
+        ctx.lineWidth = 10 * p;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Particles
+      for (let i = fxState.particles.length - 1; i >= 0; i--) {
+        const pt = fxState.particles[i];
+        pt.life += dt;
+        if (pt.life >= pt.maxLife) { fxState.particles.splice(i, 1); continue; }
+        const prog = pt.life / pt.maxLife;
+        pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+        if (pt.type === "spark" || pt.type === "shard") pt.vy += 420 * dt;
+
+        ctx.save();
+        if (pt.type === "steam") {
+          const r = pt.size + pt.grow * prog;
+          const a = pt.alpha * Math.sin(prog * Math.PI);
+          const g = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, r);
+          g.addColorStop(0, `rgba(205, 220, 235, ${a})`);
+          g.addColorStop(1, "rgba(205, 220, 235, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2); ctx.fill();
+        } else if (pt.type === "spark") {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.fillStyle = `rgba(255, 200, 90, ${1 - prog})`;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size * (1 - prog * 0.5), 0, Math.PI * 2); ctx.fill();
+        } else if (pt.type === "shard") {
+          ctx.globalCompositeOperation = "lighter";
+          ctx.fillStyle = `rgba(140, 220, 255, ${1 - prog})`;
+          ctx.fillRect(pt.x, pt.y, pt.size, pt.size * 0.6);
+        } else if (pt.type === "snow") {
+          ctx.fillStyle = `rgba(215, 235, 255, ${pt.alpha * (1 - prog)})`;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    randomizeSeed();
+    showTitleScreen();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
